@@ -1,0 +1,1169 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Admin Academy Course Management",
+  "version": "1.0.0"
+ },
+ "paths": {
+  "/api/admin/academy/courses": {
+   "get": {
+    "tags": [
+     "admin-academy-courses"
+    ],
+    "summary": "List Courses",
+    "operationId": "list_courses_api_admin_academy_courses_get",
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "draft",
+          "published",
+          "archived"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "category",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 30
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Category"
+      }
+     },
+     {
+      "name": "audience",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 30
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Audience"
+      }
+     },
+     {
+      "name": "keyword",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 100
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Keyword"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^(updated_at|sort_weight)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Sort"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "default": 1,
+       "title": "Page"
+      }
+     },
+     {
+      "name": "page_size",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 20,
+       "title": "Page Size"
+      }
+     },
+     {
+      "name": "x-org-id",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "X-Org-Id"
+      }
+     },
+     {
+      "name": "x-site-id",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "X-Site-Id"
+      }
+     },
+     {
+      "name": "x-role",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "X-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CourseListOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "admin-academy-courses"
+    ],
+    "summary": "Create Course",
+    "operationId": "create_course_api_admin_academy_courses_post",
+    "parameters": [
+     {
+      "name": "x-org-id",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "X-Org-Id"
+      }
+     },
+     {
+      "name": "x-site-id",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "X-Site-Id"
+      }
+     },
+     {
+      "name": "x-role",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "X-Role"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CourseCreate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CourseDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/admin/academy/courses/{course_id}": {
+   "get": {
+    "tags": [
+     "admin-academy-courses"
+    ],
+    "summary": "Get Course",
+    "operationId": "get_course_api_admin_academy_courses__course_id__get",
+    "parameters": [
+     {
+      "name": "course_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Course Id"
+      }
+     },
+     {
+      "name": "x-org-id",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "X-Org-Id"
+      }
+     },
+     {
+      "name": "x-site-id",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "X-Site-Id"
+      }
+     },
+     {
+      "name": "x-role",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "X-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CourseDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "tags": [
+     "admin-academy-courses"
+    ],
+    "summary": "Patch Course",
+    "operationId": "patch_course_api_admin_academy_courses__course_id__patch",
+    "parameters": [
+     {
+      "name": "course_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Course Id"
+      }
+     },
+     {
+      "name": "x-org-id",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "X-Org-Id"
+      }
+     },
+     {
+      "name": "x-site-id",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "X-Site-Id"
+      }
+     },
+     {
+      "name": "x-role",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "X-Role"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CoursePatch"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CourseDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "admin-academy-courses"
+    ],
+    "summary": "Delete Course",
+    "operationId": "delete_course_api_admin_academy_courses__course_id__delete",
+    "parameters": [
+     {
+      "name": "course_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Course Id"
+      }
+     },
+     {
+      "name": "x-org-id",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "X-Org-Id"
+      }
+     },
+     {
+      "name": "x-site-id",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "X-Site-Id"
+      }
+     },
+     {
+      "name": "x-role",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "X-Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Delete Course Api Admin Academy Courses  Course Id  Delete"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/admin/academy/courses/{course_id}/duplicate": {
+   "post": {
+    "tags": [
+     "admin-academy-courses"
+    ],
+    "summary": "Duplicate Course",
+    "operationId": "duplicate_course_api_admin_academy_courses__course_id__duplicate_post",
+    "parameters": [
+     {
+      "name": "course_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Course Id"
+      }
+     },
+     {
+      "name": "x-org-id",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "X-Org-Id"
+      }
+     },
+     {
+      "name": "x-site-id",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "X-Site-Id"
+      }
+     },
+     {
+      "name": "x-role",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "X-Role"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DuplicateOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/admin/academy/courses/{course_id}/instructors": {
+   "put": {
+    "tags": [
+     "admin-academy-courses"
+    ],
+    "summary": "Replace Instructors",
+    "operationId": "replace_instructors_api_admin_academy_courses__course_id__instructors_put",
+    "parameters": [
+     {
+      "name": "course_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Course Id"
+      }
+     },
+     {
+      "name": "x-org-id",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "X-Org-Id"
+      }
+     },
+     {
+      "name": "x-site-id",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "X-Site-Id"
+      }
+     },
+     {
+      "name": "x-role",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "X-Role"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LecturersReplaceIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CourseDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "AgendaItemOut": {
+    "properties": {
+     "position": {
+      "type": "integer",
+      "maximum": 999.0,
+      "minimum": 1.0,
+      "title": "Position"
+     },
+     "title": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title"
+     },
+     "content": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 5000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Content"
+     },
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "position",
+     "title",
+     "id"
+    ],
+    "title": "AgendaItemOut"
+   },
+   "CourseCreate": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 5000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "general",
+       "management",
+       "compliance",
+       "skills"
+      ],
+      "title": "Category"
+     },
+     "audience": {
+      "type": "string",
+      "enum": [
+       "all",
+       "operators",
+       "members",
+       "managers"
+      ],
+      "title": "Audience"
+     },
+     "sort_weight": {
+      "type": "integer",
+      "maximum": 10000.0,
+      "minimum": -10000.0,
+      "title": "Sort Weight",
+      "default": 0
+     }
+    },
+    "type": "object",
+    "required": [
+     "title",
+     "category",
+     "audience"
+    ],
+    "title": "CourseCreate"
+   },
+   "CourseDetailOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "course_no": {
+      "type": "string",
+      "title": "Course No"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category"
+     },
+     "audience": {
+      "type": "string",
+      "title": "Audience"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "sort_weight": {
+      "type": "integer",
+      "title": "Sort Weight"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     },
+     "agenda": {
+      "items": {
+       "$ref": "#/components/schemas/AgendaItemOut"
+      },
+      "type": "array",
+      "title": "Agenda"
+     },
+     "instructors": {
+      "items": {
+       "$ref": "#/components/schemas/InstructorRefOut"
+      },
+      "type": "array",
+      "title": "Instructors"
+     },
+     "periods": {
+      "items": {
+       "$ref": "#/components/schemas/PeriodSummary"
+      },
+      "type": "array",
+      "title": "Periods"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "course_no",
+     "title",
+     "description",
+     "category",
+     "audience",
+     "status",
+     "sort_weight",
+     "created_at",
+     "updated_at",
+     "agenda",
+     "instructors",
+     "periods"
+    ],
+    "title": "CourseDetailOut"
+   },
+   "CourseListOut": {
+    "properties": {
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "page": {
+      "type": "integer",
+      "title": "Page"
+     },
+     "page_size": {
+      "type": "integer",
+      "title": "Page Size"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/CourseOut"
+      },
+      "type": "array",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "total",
+     "page",
+     "page_size",
+     "items"
+    ],
+    "title": "CourseListOut"
+   },
+   "CourseOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "course_no": {
+      "type": "string",
+      "title": "Course No"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category"
+     },
+     "audience": {
+      "type": "string",
+      "title": "Audience"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "sort_weight": {
+      "type": "integer",
+      "title": "Sort Weight"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "course_no",
+     "title",
+     "description",
+     "category",
+     "audience",
+     "status",
+     "sort_weight",
+     "created_at",
+     "updated_at"
+    ],
+    "title": "CourseOut"
+   },
+   "CoursePatch": {
+    "properties": {
+     "title": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 5000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "general",
+         "management",
+         "compliance",
+         "skills"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "audience": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "all",
+         "operators",
+         "members",
+         "managers"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Audience"
+     },
+     "sort_weight": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 10000.0,
+        "minimum": -10000.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sort Weight"
+     }
+    },
+    "type": "object",
+    "title": "CoursePatch"
+   },
+   "DuplicateOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "course_no": {
+      "type": "string",
+      "title": "Course No"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "course_no",
+     "title",
+     "status"
+    ],
+    "title": "DuplicateOut"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "InstructorRefIn": {
+    "properties": {
+     "instructor_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Instructor Id"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "lead",
+       "assistant"
+      ],
+      "title": "Role"
+     }
+    },
+    "type": "object",
+    "required": [
+     "instructor_id",
+     "role"
+    ],
+    "title": "InstructorRefIn"
+   },
+   "InstructorRefOut": {
+    "properties": {
+     "instructor_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Instructor Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "instructor_id",
+     "name",
+     "role",
+     "status"
+    ],
+    "title": "InstructorRefOut"
+   },
+   "LecturersReplaceIn": {
+    "properties": {
+     "lecturers": {
+      "items": {
+       "$ref": "#/components/schemas/InstructorRefIn"
+      },
+      "type": "array",
+      "maxItems": 20,
+      "minItems": 1,
+      "title": "Lecturers"
+     }
+    },
+    "type": "object",
+    "required": [
+     "lecturers"
+    ],
+    "title": "LecturersReplaceIn"
+   },
+   "PeriodSummary": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "period_no": {
+      "type": "string",
+      "title": "Period No"
+     },
+     "starts_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Starts At"
+     },
+     "ends_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Ends At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "period_no",
+     "starts_at",
+     "ends_at"
+    ],
+    "title": "PeriodSummary"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   }
+  }
+ }
+}

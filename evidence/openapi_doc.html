@@ -1,0 +1,25 @@
+<!doctype html>
+<html><head><meta charset=utf-8><title>OpenAPI — admin academy courses</title>
+<style>
+body{font-family:Consolas,monospace;background:#fff;color:#1a1a1a;margin:0;padding:24px;font-size:13px}
+h1{font-size:20px;border-bottom:2px solid #333;padding-bottom:8px}
+table{border-collapse:collapse;width:100%;margin:12px 0}
+th,td{border:1px solid #ccc;padding:6px 10px;text-align:left;vertical-align:top}
+th{background:#f0f0f0}
+.method{font-weight:700;padding:2px 8px;border-radius:3px;color:#fff;display:inline-block;font-size:12px}
+.get{background:#61affe}.post{background:#49cc90}.patch{background:#fca130}.delete{background:#f93e3e}.put{background:#368f2f}
+.small{color:#666;font-size:12px}
+</style></head><body>
+<h1>Admin Academy Course Management API — OpenAPI v3.1 (generated from src/app.py)</h1>
+<div class=small>openapi: 3.1.0 · title: Admin Academy Course Management · version: 1.0.0 · 4 paths / 7 operations</div>
+<table><tr><th>Method</th><th>Path</th><th>Operation ID / Summary</th><th>Request body</th><th>Responses</th></tr>
+<tr><td><span class="method get">GET</span></td><td>/api/admin/academy/courses</td><td>list_courses</td><td class=small>query: status, category, audience, keyword, sort(updated_at|sort_weight), page≥1, page_size 1..100</td><td>200 CourseListOut · 422 validation · 401 identity · 403 role</td></tr>
+<tr><td><span class="method post">POST</span></td><td>/api/admin/academy/courses</td><td>create_course</td><td class=small>CourseCreate {title 1..200, category enum, audience enum, sort_weight -10000..10000}</td><td>201 CourseDetailOut · 422 · 401 · 403</td></tr>
+<tr><td><span class="method get">GET</span></td><td>/api/admin/academy/courses/{course_id}</td><td>get_course</td><td class=small>path: course_id UUID</td><td>200 CourseDetailOut(agenda+instructors+periods) · 404 · 401 · 403</td></tr>
+<tr><td><span class="method patch">PATCH</span></td><td>/api/admin/academy/courses/{course_id}</td><td>patch_course</td><td class=small>CoursePatch {title?, description?, category?, audience?, sort_weight?}</td><td>200 CourseDetailOut · 409 published non-sort_weight · 404 · 422</td></tr>
+<tr><td><span class="method delete">DELETE</span></td><td>/api/admin/academy/courses/{course_id}</td><td>delete_course</td><td class=small>path: course_id UUID</td><td>200 {deleted:true} · 409 non draft/archived · 404</td></tr>
+<tr><td><span class="method post">POST</span></td><td>/api/admin/academy/courses/{course_id}/duplicate</td><td>duplicate_course</td><td class=small>path: course_id UUID</td><td>201 DuplicateOut(id, course_no, title, status=draft) · 404</td></tr>
+<tr><td><span class="method put">PUT</span></td><td>/api/admin/academy/courses/{course_id}/instructors</td><td>replace_instructors</td><td class=small>LecturersReplaceIn {lecturers 1..20 of {instructor_id UUID, role lead|assistant}}</td><td>200 CourseDetailOut · 404 · 422 no-lead/deactivated/foreign</td></tr>
+</table>
+<div class=small>Common conventions: soft delete (deleted_at) on all tables; site_id scoping enforced by the S2-IAM stub dependency on every query; Pydantic length/enum validation on every request body (422).</div>
+</body></html>
