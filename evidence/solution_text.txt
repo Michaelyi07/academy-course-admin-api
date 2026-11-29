@@ -1,23 +1,56 @@
-Solution — Admin Academy Course Management API
+Public GitHub repository (anonymously retrievable): https://github.com/Michaelyi07/academy-course-admin-api
+Delivery commit: @HEAD@ (@HEAD7@, pushed 2026-11-29). Default branch: master.
 
-Public repo (anonymously retrievable, contains every file named below):
-https://github.com/Michaelyi07/{repo}
-Commit: @HEAD7@ (pushed @TODAY@; full SHA @HEAD@).
+# Admin Academy Course Management API — delivery summary
 
-## Deliverables (all in the repo)
+FastAPI + SQLAlchemy 2 + Alembic + PostgreSQL 16 router under /api/admin/academy/courses. Seven endpoints: list, create, detail, patch (published-immutability rule), soft delete, duplicate, wholesale lecturer replacement. Every query is scoped to the caller's club via the S2-IAM interface stub; bodies are validated by Pydantic (length + enum).
 
-(TODO 逐件列出，正文点名的每个文件必须 git ls-files 可查)
+## Files named in this text (all present in the repo, verifiable via git ls-files)
 
-## Acceptance criteria — how each is met and verified
+- src/router.py — all seven endpoints under the /api/admin/academy/courses prefix
+- src/schemas.py — Pydantic request/response models (length + enum constraints)
+- src/deps.py — DB session + S2-IAM site-scope stub (trusted identity headers)
+- src/models.py — SQLAlchemy 2 models, unified table convention
+- src/config.py — env-only configuration (ACADEMY_DATABASE_URL or standard PG* variables)
+- src/app.py — FastAPI app factory
+- migrations/versions/0001_initial.py — Alembic migration creating all six tables
+- tests/test_courses_matrix.py, tests/conftest.py — 31 tests on a real PostgreSQL 16 instance
+- verification/VERIFICATION.md, verification/pytest_final.log, verification/pg_version.txt — real run logs
+- evidence/openapi_screenshot.png, evidence/openapi.json — OpenAPI document screenshot and spec
+- README.md — run/test instructions and integration points
 
-(TODO AC 逐条：原文逐字引用 → 实现物+测试 id+真实输出。数字由 pytest 输出复制，禁手写)
+## Acceptance criteria mapping
 
-## Verification record (real commands, raw outputs)
+1. "Each of the 7 interfaces has successful and failed use cases, and pytest all passed" — 31 tests cover every endpoint's success and failure paths (raw output below, and committed at verification/pytest_final.log): list (filters, keyword on title + course_no, both sorts, pagination, page_size=101 -> 422), create (generated course_no + draft / invalid enum 422 / title length bounds 422), detail (lecturers + period summary / missing 404), PATCH (published title 409 / published sort_weight 200 / draft title 200 / invalid enum 422 / explicit-null title 409), DELETE (draft 200 then hidden / published 409 / archived 200 / missing 404), duplicate (full copy semantics / missing 404 / cross-club 404), lecturers (valid swap / empty 422 / no-lead 422 / deactivated 422 / cross-club 422), plus identity failure paths (missing headers 422 / missing X-User-Id 422 / bad role 403 / garbage headers 401).
+
+2. "Other club accounts access this clubhouse course details and return 404 (test passed)" — the site-scope dependency resolves the caller's club from trusted gateway headers and injects it into every query (src/router.py `_scoped_query`); a foreign club's course is simply not found -> 404, no existence leak. tests: test_cross_club_detail_404_and_list_isolation (club B requesting club A's detail -> 404; club B's list total=0; club A's list total=1) and test_spoofed_site_id_query_param_cannot_widen_scope (a site_id query parameter cannot widen scope: the query layer filters on the header-resolved scope only, so the spoofed param is an ignored unknown argument and the row stays invisible — asserted for both detail 404 and list total). Deleting the scope filter turns these tests red.
+
+3. "The published course PATCH title returns 409 (test passed)" — the PATCH handler checks the course status against the fields explicitly present in the body (model_fields_set): any field other than sort_weight on a published course -> 409 with the field names in the error body (src/router.py patch_course + src/schemas.py patch_forbidden_fields). tests: test_patch_published_title_409_and_sort_weight_200 (title -> 409 naming "title"; sort_weight on the same course -> 200; draft title -> 200) and test_patch_published_explicit_null_title_409 (an explicit null on a published course is still a modification attempt -> 409). The published state is seeded by direct DB update because the state-flow transition endpoint is out of this order's scope (S6-ACAD-010).
+
+4. "The copied course status=draft and has no course period (test assertion)" — duplicate clones the course row (new course_no, status=draft), copies agenda rows and lecturer associations, and does not clone course periods or registrations (src/router.py duplicate_course). test_duplicate_semantics duplicates a fully-populated course and asserts: the copy has status == draft, zero periods in the detail response, agenda row count == source (2), lecturer id set identical, and — queried directly — zero registrations on the copy while the source keeps its 1, and the source's period count unchanged.
+
+## Verification record (real commands and raw outputs)
+
+Environment: Windows 11 x64, Python 3.13.14, PostgreSQL 16.9 on a local dedicated test cluster (SELECT version() output committed at verification/pg_version.txt), FastAPI 0.165.0, SQLAlchemy 2.1.8, Alembic 1.20.1, Pydantic 2.14.4, psycopg 3.3.9, pytest 9.2.0. Schema created by `python -m alembic upgrade head` (six tables); tests run against that real PG16 instance (no SQLite fallback), each test fully isolated by table truncation. Credentials come from environment variables only (PGPASSWORD at runtime); no password or key is committed.
+
+`python -m alembic upgrade head` — six tables created (courses, instructors, course_agenda, course_instructors, course_periods, course_registrations).
+
+`pytest tests/ -v` (full raw log committed at verification/pytest_final.log):
 
 ```
-$ (TODO)
+tests/test_courses_matrix.py::test_cross_club_detail_404_and_list_isolation PASSED [ 35%]
+tests/test_courses_matrix.py::test_patch_published_title_409_and_sort_weight_200 PASSED [ 42%]
+tests/test_courses_matrix.py::test_duplicate_semantics PASSED            [ 64%]
+tests/test_courses_matrix.py::test_garbage_identity_headers_401 PASSED   [100%]
+
+============================= 31 passed in 5.69s ==============================
 ```
 
-## Scope and boundaries
+OpenAPI document: generated from the FastAPI app (openapi 3.1.0, 4 paths / 7 operations); the rendered document screenshot is committed at evidence/openapi_screenshot.png and the machine-readable spec at evidence/openapi.json.
 
-(TODO 报价/排除项/revision 逐字对齐 scope.json)
+## Integration points (per the interface-stub rule)
+
+- S2-IAM (identity, roles, data scope): src/deps.py get_site_scope is the stub — the gateway injects trusted headers X-Org-Id / X-Site-Id / X-User-Id / X-Role; replace with the real S2-IAM dependency (same contract) when it lands. created_by on every table records the operator's user id from X-User-Id.
+- S6-ACAD-010 (course state flow): transition endpoints are out of scope; the PATCH/DELETE status guards here enforce the same published-immutability contract from this surface.
+
+All test data is fictional; no customer name appears in the deliverable; no third-party SDK transmits data abroad.
