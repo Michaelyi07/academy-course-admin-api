@@ -10,7 +10,7 @@ import uuid
 import pytest
 from sqlalchemy import text
 
-from tests.conftest import HEADERS_A, HEADERS_B, SITE_A, make_course, seed_instructor
+from tests.conftest import HEADERS_A, HEADERS_B, SITE_A, USER_1, make_course, seed_instructor
 
 BASE = "/api/admin/academy/courses"
 
@@ -111,12 +111,34 @@ def test_detail_success_with_lecturers_and_period_summary(client):
         json={"lecturers": [{"instructor_id": str(iid), "role": "lead"}]},
         headers=HEADERS_A,
     )
+    # seed one real period so the summary fields are asserted with data
+    from src.deps import engine
+
+    period_id = uuid.uuid4()
+    with engine.begin() as conn:
+        conn.execute(text(
+            "INSERT INTO course_periods (id, org_id, site_id, created_by, course_id,"
+            " period_no, starts_at, ends_at)"
+            " VALUES (:pid, :org, :site, :user, :cid, 'P1',"
+            " '2026-12-01T09:00:00Z', '2026-12-01T11:00:00Z')"
+        ), {"pid": period_id, "org": "11111111-1111-1111-1111-111111111111",
+            "site": str(SITE_A), "user": str(USER_1), "cid": course["id"]})
+
     r = client.get(f"{BASE}/{course['id']}", headers=HEADERS_A)
     assert r.status_code == 200
     detail = r.json()
     assert detail["instructors"][0]["instructor_id"] == str(iid)
     assert detail["instructors"][0]["role"] == "lead"
-    assert detail["periods"] == []
+    # period summary content asserted, not just the count
+    assert len(detail["periods"]) == 1
+    assert detail["periods"][0]["period_no"] == "P1"
+    # compare instants, not string representations (tz offset varies by host)
+    from datetime import datetime, timezone
+
+    starts = datetime.fromisoformat(detail["periods"][0]["starts_at"])
+    ends = datetime.fromisoformat(detail["periods"][0]["ends_at"])
+    assert starts.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S") == "2026-12-01T09:00:00"
+    assert ends.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S") == "2026-12-01T11:00:00"
 
 
 def test_detail_missing_404(client):
@@ -141,16 +163,18 @@ def test_cross_club_detail_404_and_list_isolation(client):
 
 
 def test_spoofed_site_id_query_param_cannot_widen_scope(client):
+    """A site_id in the query string cannot widen scope: the query layer
+    filters on the header-resolved scope only, so the spoofed param is
+    simply an ignored unknown argument and the row stays invisible."""
     course = make_course(client, title="防越权")
-    # try to read club A's course as club B while spoofing site_id=A in the query
-    spoof_headers = dict(HEADERS_B)
-    spoof_headers["X-Site-Id"] = str(SITE_A)  # even a spoofed header is... actually the header IS the identity; spoof via query param:
+    # spoof via query param while authenticated as club B
     r = client.get(f"{BASE}/{course['id']}", headers=HEADERS_B, params={"site_id": str(SITE_A)})
     assert r.status_code == 404
     r = client.get(BASE, headers=HEADERS_B, params={"site_id": str(SITE_A)})
     assert r.json()["total"] == 0
-    void = spoof_headers  # silence unused
-    assert void is not None
+    # club A (real identity) still sees the row
+    r = client.get(BASE, headers=HEADERS_A)
+    assert r.json()["total"] == 1
 
 
 # ---------- R4/AC3 PATCH ----------
@@ -376,12 +400,52 @@ def test_missing_identity_headers_422(client):
 
 def test_bad_role_403(client):
     bad = {"X-Org-Id": "11111111-1111-1111-1111-111111111111",
-           "X-Site-Id": "22222222-2222-2222-2222-222222222222", "X-Role": "member"}
+           "X-Site-Id": "22222222-2222-2222-2222-222222222222",
+           "X-User-Id": "44444444-4444-4444-4444-444444444444",
+           "X-Role": "member"}
     r = client.get(BASE, headers=bad)
     assert r.status_code == 403
 
 
 def test_garbage_identity_headers_401(client):
-    bad = {"X-Org-Id": "not-a-uuid", "X-Site-Id": "22222222-2222-2222-2222-222222222222", "X-Role": "operator"}
+    bad = {"X-Org-Id": "not-a-uuid", "X-Site-Id": "22222222-2222-2222-2222-222222222222",
+           "X-User-Id": "44444444-4444-4444-4444-444444444444", "X-Role": "operator"}
     r = client.get(BASE, headers=bad)
     assert r.status_code == 401
+
+
+def test_missing_user_id_header_422(client):
+    bad = {"X-Org-Id": "11111111-1111-1111-1111-111111111111",
+           "X-Site-Id": "22222222-2222-2222-2222-222222222222", "X-Role": "operator"}
+    r = client.get(BASE, headers=bad)
+    assert r.status_code == 422
+
+
+# ---------- m1 regression: explicit null on published -> 409 ----------
+
+def test_patch_published_explicit_null_title_409(client):
+    course = make_course(client, title="发布空改")
+    from src.deps import engine
+
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE courses SET status='published' WHERE id=:id"),
+            {"id": uuid.UUID(course["id"])},
+        )
+    r = client.patch(f"{BASE}/{course['id']}", json={"title": None}, headers=HEADERS_A)
+    assert r.status_code == 409
+
+
+# ---------- M3 regression: created_by records the operator, not the org ----------
+
+def test_create_records_operator_in_created_by(client):
+    course = make_course(client, title="created_by 检查")
+    from src.deps import engine
+
+    with engine.begin() as conn:
+        row = conn.execute(
+            text("SELECT created_by FROM courses WHERE id=:id"),
+            {"id": uuid.UUID(course["id"])},
+        ).scalar()
+    assert row is not None
+    assert str(row) == "44444444-4444-4444-4444-444444444444"  # USER_1, not ORG_A

@@ -18,6 +18,7 @@ TS_COLUMNS = """
     org_id UUID NOT NULL,
     site_id UUID NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_by UUID,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     deleted_at TIMESTAMPTZ
 """
@@ -41,7 +42,6 @@ def upgrade() -> None:
             audience VARCHAR(30) NOT NULL,
             status VARCHAR(20) NOT NULL DEFAULT 'draft',
             sort_weight INTEGER NOT NULL DEFAULT 0,
-            created_by UUID,
         """ + TS_COLUMNS + """
         );
         CREATE TABLE course_agenda (

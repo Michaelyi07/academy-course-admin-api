@@ -9,7 +9,7 @@
 ```bash
 pip install -r requirements.txt
 python -m alembic upgrade head      # 建表（6 表 + alembic_version）
-pytest tests/ -v                    # 28 个用例，跑在真实 PG16 上
+pytest tests/ -v                    # 31 个用例，跑在真实 PG16 上
 uvicorn src.app:app --port 8000     # 启动服务；OpenAPI 文档在 /docs
 ```
 
@@ -36,11 +36,11 @@ uvicorn src.app:app --port 8000     # 启动服务；OpenAPI 文档在 /docs
 
 ## 数据模型
 
-6 表（Alembic 迁移 `migrations/versions/0001_initial.py`）：`courses`、`instructors`、`course_agenda`（大纲）、`course_instructors`（讲师关联）、`course_periods`（课期）、`course_registrations`（报名）。统一约定：id(UUID)、org_id、site_id、created_at、updated_at、deleted_at（软删除）。
+6 表（Alembic 迁移 `migrations/versions/0001_initial.py`）：`courses`、`instructors`、`course_agenda`（大纲）、`course_instructors`（讲师关联）、`course_periods`（课期）、`course_registrations`（报名）。统一约定：id(UUID)、org_id、site_id、created_at、created_by（记录操作人，来自 S2-IAM 身份头的 X-User-Id）、updated_at、deleted_at（软删除）。
 
 ## 验收标准对照
 
-1. **7 接口各含成功与失败用例，pytest 全过** — `tests/test_courses_matrix.py` 28 个用例全绿（真实 PG16）：列表（筛选/关键词/排序/分页/page_size=101→422）、创建（course_no 自动生成+draft / 非法枚举 422 / 标题长度边界）、详情（含讲师+课期 / 404）、PATCH（published+title→409 / published+sort_weight→200 / draft+title→200 / 非法枚举 422）、DELETE（draft→200 且列表不可见 / published→409 / 404）、duplicate（复制语义 / 404 / 跨会所 404）、讲师替换（合法替换 / 空 422 / 无 lead 422 / 停用 422 / 跨会所 422），另含身份头失败路径（缺失 422 / 角色不符 403 / 垃圾头 401）。
+1. **7 接口各含成功与失败用例，pytest 全过** — `tests/test_courses_matrix.py` 31 个用例全绿（真实 PG16）：列表（筛选/关键词/排序/分页/page_size=101→422）、创建（course_no 自动生成+draft / 非法枚举 422 / 标题长度边界）、详情（含讲师+课期 / 404）、PATCH（published+title→409 / published+sort_weight→200 / draft+title→200 / 非法枚举 422）、DELETE（draft→200 且列表不可见 / published→409 / 404）、duplicate（复制语义 / 404 / 跨会所 404）、讲师替换（合法替换 / 空 422 / 无 lead 422 / 停用 422 / 跨会所 422），另含身份头失败路径（缺失 422 / 角色不符 403 / 垃圾头 401）。
 2. **他会所访问本会所课程详情返回 404** — `test_cross_club_detail_404_and_list_isolation`：B 会所请求 A 会所课程详情→404；B 列表 total=0；A 列表 total=1。`test_spoofed_site_id_query_param_cannot_widen_scope`：query string 伪造 site_id 被依赖覆盖。
 3. **published 课程 PATCH title 返回 409** — `test_patch_published_title_409_and_sort_weight_200`：409 错误体含字段名；同课 PATCH sort_weight→200；draft 改 title→200。
 4. **复制课程 status=draft 且无课期** — `test_duplicate_semantics`：复制体 draft、periods=0、报名=0（直查断言）、大纲行数=源（2）、讲师 id 集一致、源课期数不变（1）。

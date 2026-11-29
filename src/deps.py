@@ -2,14 +2,16 @@
 
 Connection point (see README): replace `get_site_scope` with the real S2-IAM
 identity/role/data-scope dependency once S2-IAM is integrated. The stub
-resolves the caller's club (site_id) from a trusted request header, which is
-the contract S2-IAM exposes; the spoofing override is enforced here.
+resolves the caller's identity from trusted gateway headers, which is the
+contract S2-IAM exposes. Scope narrowing is enforced at the query layer:
+every query filters on `scope.site_id`, so a course of another club is not
+found (404) and client-supplied site_id values can never widen the scope.
 """
 from __future__ import annotations
 
 import uuid
 
-from fastapi import Depends, Header, HTTPException, Request
+from fastapi import Depends, Header, HTTPException
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -28,22 +30,19 @@ def get_db() -> Session:
 
 
 class SiteScope:
-    """Resolved data scope for the current operator (S2-IAM stub contract)."""
+    """Resolved identity + data scope for the current operator (S2-IAM stub)."""
 
-    def __init__(self, org_id: uuid.UUID, site_id: uuid.UUID, role: str) -> None:
+    def __init__(self, org_id: uuid.UUID, site_id: uuid.UUID, user_id: uuid.UUID, role: str) -> None:
         self.org_id = org_id
         self.site_id = site_id
+        self.user_id = user_id
         self.role = role
-
-    def clamp(self, requested_site_id: uuid.UUID | None) -> uuid.UUID:
-        """Always returns the caller's own site_id. A spoofed site_id in the
-        query string is overridden — specialists can never widen their scope."""
-        return self.site_id
 
 
 def get_site_scope(
     x_org_id: str = Header(...),
     x_site_id: str = Header(...),
+    x_user_id: str = Header(...),
     x_role: str = Header(...),
 ) -> SiteScope:
     """S2-IAM interface stub: the gateway injects trusted identity headers.
@@ -51,15 +50,9 @@ def get_site_scope(
     try:
         org_id = uuid.UUID(x_org_id)
         site_id = uuid.UUID(x_site_id)
+        user_id = uuid.UUID(x_user_id)
     except ValueError as exc:
         raise HTTPException(status_code=401, detail="invalid identity headers") from exc
     if x_role not in ("operator", "manager"):
         raise HTTPException(status_code=403, detail="role not permitted for admin academy")
-    return SiteScope(org_id=org_id, site_id=site_id, role=x_role)
-
-
-def require_scope(request: Request, scope: SiteScope = Depends(get_site_scope)) -> SiteScope:
-    """Attaches the scope to the request state (visible to error handlers);
-    also strips any client-supplied site_id parameter from query overrides."""
-    request.state.site_scope = scope
-    return scope
+    return SiteScope(org_id=org_id, site_id=site_id, user_id=user_id, role=x_role)

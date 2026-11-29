@@ -13,7 +13,7 @@ from sqlalchemy import String, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from .config import COURSE_NO_PREFIX
-from .deps import SiteScope, get_db, require_scope
+from .deps import SiteScope, get_db, get_site_scope
 from .models import (
     COURSE_STATUSES,
     Course,
@@ -58,12 +58,15 @@ def _get_scoped(db: Session, scope: SiteScope, course_id: uuid.UUID) -> Course:
 
 
 def _next_course_no(db: Session, org_id: uuid.UUID) -> str:
-    """Collision-safe course number: prefix + yymm + 4-digit sequence."""
+    """Course number: prefix + yymm + 4-digit sequence. Uniqueness is
+    guaranteed by the DB unique constraint; callers retry on collision."""
     from datetime import datetime
 
     yymm = datetime.now().strftime("%y%m")
     base = f"{COURSE_NO_PREFIX}{yymm}"
-    for seq in range(1, 10000):
+    max_seq = db.scalar(select(func.max(Course.course_no)).where(Course.course_no.like(f"{base}%")))
+    start = int(max_seq[-4:]) + 1 if max_seq else 1
+    for seq in range(start, 10000):
         candidate = f"{base}{seq:04d}"
         exists = db.scalar(
             select(func.count()).select_from(Course).where(Course.course_no == candidate)
@@ -83,7 +86,7 @@ def list_courses(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
-    scope: SiteScope = Depends(require_scope),
+    scope: SiteScope = Depends(get_site_scope),
 ) -> CourseListOut:
     q = _scoped_query(db, scope)
     if status is not None:
@@ -117,7 +120,7 @@ def list_courses(
 def create_course(
     body: CourseCreate,
     db: Session = Depends(get_db),
-    scope: SiteScope = Depends(require_scope),
+    scope: SiteScope = Depends(get_site_scope),
 ) -> CourseDetailOut:
     course = Course(
         org_id=scope.org_id,
@@ -129,6 +132,7 @@ def create_course(
         audience=body.audience,
         status="draft",
         sort_weight=body.sort_weight,
+        created_by=scope.user_id,
     )
     db.add(course)
     db.flush()
@@ -140,7 +144,7 @@ def create_course(
 def get_course(
     course_id: uuid.UUID,
     db: Session = Depends(get_db),
-    scope: SiteScope = Depends(require_scope),
+    scope: SiteScope = Depends(get_site_scope),
 ) -> CourseDetailOut:
     course = _get_scoped(db, scope, course_id)
     return _detail_out(db, course)
@@ -151,7 +155,7 @@ def patch_course(
     course_id: uuid.UUID,
     body: CoursePatch,
     db: Session = Depends(get_db),
-    scope: SiteScope = Depends(require_scope),
+    scope: SiteScope = Depends(get_site_scope),
 ) -> CourseDetailOut:
     course = _get_scoped(db, scope, course_id)
     forbidden = patch_forbidden_fields(body)
@@ -161,9 +165,10 @@ def patch_course(
             detail=f"published course only allows sort_weight; forbidden fields: {', '.join(forbidden)}",
         )
     data = body.model_dump(exclude_unset=True, exclude_none=True)
-    for key, value in data.items():
-        setattr(course, key, value)
-    db.commit()
+    if data:
+        for key, value in data.items():
+            setattr(course, key, value)
+        db.commit()
     return _detail_out(db, course)
 
 
@@ -171,7 +176,7 @@ def patch_course(
 def delete_course(
     course_id: uuid.UUID,
     db: Session = Depends(get_db),
-    scope: SiteScope = Depends(require_scope),
+    scope: SiteScope = Depends(get_site_scope),
 ) -> dict:
     course = _get_scoped(db, scope, course_id)
     if course.status not in ("draft", "archived"):
@@ -190,7 +195,7 @@ def delete_course(
 def duplicate_course(
     course_id: uuid.UUID,
     db: Session = Depends(get_db),
-    scope: SiteScope = Depends(require_scope),
+    scope: SiteScope = Depends(get_site_scope),
 ) -> DuplicateOut:
     source = _get_scoped(db, scope, course_id)
     copy = Course(
@@ -203,7 +208,7 @@ def duplicate_course(
         audience=source.audience,
         status="draft",
         sort_weight=source.sort_weight,
-        created_by=scope.org_id,
+        created_by=scope.user_id,
     )
     db.add(copy)
     db.flush()
@@ -247,7 +252,7 @@ def replace_instructors(
     course_id: uuid.UUID,
     body: LecturersReplaceIn,
     db: Session = Depends(get_db),
-    scope: SiteScope = Depends(require_scope),
+    scope: SiteScope = Depends(get_site_scope),
 ) -> CourseDetailOut:
     course = _get_scoped(db, scope, course_id)
 

@@ -98,6 +98,9 @@ class DuplicateOut(BaseModel):
 
 
 def patch_forbidden_fields(patch: CoursePatch) -> list[str]:
-    """Fields present in the PATCH body other than sort_weight."""
-    data = patch.model_dump(exclude_unset=True, exclude_none=True)
-    return sorted(k for k in data if k != "sort_weight")
+    """Fields explicitly present in the PATCH body other than sort_weight.
+
+    model_fields_set (not exclude_none): an explicit null on a published
+    course is still a modification attempt -> must trigger 409.
+    """
+    return sorted(k for k in patch.model_fields_set if k != "sort_weight")

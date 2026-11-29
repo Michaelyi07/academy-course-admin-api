@@ -31,6 +31,7 @@ class TimestampMixin:
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
@@ -62,7 +63,6 @@ class Course(Base, TimestampMixin):
     audience: Mapped[str] = mapped_column(String(30), nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft")
     sort_weight: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
 
     agenda_items: Mapped[list["CourseAgenda"]] = relationship(
         back_populates="course", cascade="all, delete-orphan"
