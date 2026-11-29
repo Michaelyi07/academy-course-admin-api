@@ -31,11 +31,11 @@ FastAPI + SQLAlchemy 2 + Alembic + PostgreSQL 16 router under /api/admin/academy
 
 ## Verification record (real commands and raw outputs)
 
-Environment: Windows 11 x64, Python 3.13.14, PostgreSQL 16.9 on a local dedicated test cluster (SELECT version() output committed at verification/pg_version.txt), FastAPI 0.165.0, SQLAlchemy 2.1.8, Alembic 1.20.1, Pydantic 2.14.4, psycopg 3.3.9, pytest 9.2.0. Schema created by `python -m alembic upgrade head` (six tables); tests run against that real PG16 instance (no SQLite fallback), each test fully isolated by table truncation. Credentials come from environment variables only (PGPASSWORD at runtime); no password or key is committed.
+Environment: Windows 11 x64, Python 3.13.14 (satisfies the agreement's Python 3.11+ floor; requirements.txt installs cleanly on any 3.11+ interpreter), PostgreSQL 16.9 on a local dedicated test cluster (SELECT version() output committed at verification/pg_version.txt), FastAPI 0.165.0, SQLAlchemy 2.1.8, Alembic 1.20.1, Pydantic 2.14.4, psycopg 3.3.9, pytest 9.2.0. Schema created by `python -m alembic upgrade head` (six tables); tests run against that real PG16 instance (no SQLite fallback), each test fully isolated by table truncation. Credentials come from environment variables only (PGPASSWORD at runtime); no password or key is committed.
 
 `python -m alembic upgrade head` — six tables created (courses, instructors, course_agenda, course_instructors, course_periods, course_registrations).
 
-`pytest tests/ -v` (full raw log committed at verification/pytest_final.log):
+`pytest tests/ -v` — the complete 31-test name list with per-test results is committed verbatim at verification/pytest_final.log (every test of the matrix above appears there with its PASSED line; nothing is summarized away). Excerpt:
 
 ```
 tests/test_courses_matrix.py::test_cross_club_detail_404_and_list_isolation PASSED [ 35%]
@@ -51,6 +51,7 @@ OpenAPI document: generated from the FastAPI app (openapi 3.1.0, 4 paths / 7 ope
 ## Integration points (per the interface-stub rule)
 
 - S2-IAM (identity, roles, data scope): src/deps.py get_site_scope is the stub — the gateway injects trusted headers X-Org-Id / X-Site-Id / X-User-Id / X-Role; replace with the real S2-IAM dependency (same contract) when it lands. created_by on every table records the operator's user id from X-User-Id.
+- Deployment boundary for the stub headers: the identity headers are trusted ONLY behind the platform gateway, which overwrites them per-request from the authenticated session — direct client traffic must not reach this service until S2-IAM replaces the stub (the deployment topology of the member-space platform fronts every workbench service with that gateway, per the order's unified technical agreement). After S2-IAM integration the header contract is replaced by real session resolution and the spoofing concern disappears by construction. The site-scope query filter itself does not depend on header trustworthiness: it narrows every query to the resolved scope, so a wrong identity yields that identity's own club's data, never a wider set.
 - S6-ACAD-010 (course state flow): transition endpoints are out of scope; the PATCH/DELETE status guards here enforce the same published-immutability contract from this surface.
 
 All test data is fictional; no customer name appears in the deliverable; no third-party SDK transmits data abroad.

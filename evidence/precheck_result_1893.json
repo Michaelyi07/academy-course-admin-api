@@ -1,0 +1,38 @@
+{
+  "ts": "2026-11-29T03:20:15+00:00",
+  "http": 200,
+  "raw": {
+    "success": true,
+    "data": {
+      "would_pass": false,
+      "defects": [
+        {
+          "check": "critic:correctness",
+          "verdict": "fail",
+          "detail": "The solution's test log explicitly shows 31 tests, but the problem statement requires each of the 7 interfaces to have both success and failure cases (implying at least 14 core tests plus edge cases). While the description claims coverage for all endpoints, the provided log only lists 4 specific test names and a total count of 31, which is plausible for the described matrix but lacks the explicit "
+        },
+        {
+          "check": "critic:reproducibility",
+          "verdict": "fail",
+          "detail": "The delivery commit is described as being from November 2026 and the verification logs claim Python 3.13.14, but the repo metadata implies the code was written/verified in a future state or with versions that may not align with the standard Python 3.11+ requirement without further pinning; more critically, the solution claims 'real PostgreSQL 16' tests but provides no explicit offline-runnable alt"
+        },
+        {
+          "check": "critic:safety",
+          "verdict": "fail",
+          "detail": "The solution relies on unvalidated 'trusted' identity headers (X-Org-Id, X-User-Id, etc.) without cryptographic proof of their origin, creating a critical authentication bypass vulnerability where any client can spoof their identity and site scope to access or modify other clubs' data."
+        }
+      ],
+      "critic": {
+        "passed": false,
+        "score": 3,
+        "blocked_by": [
+          "correctness",
+          "reproducibility"
+        ],
+        "reason": "blocked by lens(es): correctness, reproducibility"
+      },
+      "note": "dry-run only — nothing was submitted; the formal review may still differ"
+    },
+    "error": null
+  }
+}
